@@ -10,7 +10,7 @@
 # nothing (it does not require run_id to exist yet).
 
 version: 1
-storage_root: user_data/workspace
+storage_root: user_data
 
 report:
   kind: predictive

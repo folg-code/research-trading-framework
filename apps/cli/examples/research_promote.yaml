@@ -12,7 +12,7 @@
 # nothing (it does not require the run to exist yet).
 
 version: 1
-storage_root: user_data/workspace
+storage_root: user_data
 
 research:
   promote:

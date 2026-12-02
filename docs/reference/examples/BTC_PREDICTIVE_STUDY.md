@@ -412,7 +412,7 @@ Framework version:        0.1.0 (pyproject.toml [project].version,
 ```
 
 **What lives outside git and is therefore NOT reproducible from the repo
-alone**: dataset bytes, run directories (`user_data/workspace/research/
+alone**: dataset bytes, run directories (`user_data/research/
 predictive_research/runs/<run_id>/`), rendered report HTML, and any model
 blob — all under `user_data/`, which is gitignored and maintainer-owned
 (`S052_WAVE0_DECISIONS.md` D-S052-08). A third party with the same source

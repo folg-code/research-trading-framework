@@ -291,13 +291,14 @@ def _build_half_year_strategy_dashboard(
 ) -> DemoArtifact:
     from scripts.strategy_research import render_strategy_dashboard as render_dashboard_cli
     from trading_framework.infrastructure.storage.metadata.discovery import (
-        latest_published_dataset_ref,
+        latest_compatible_published_dataset_ref,
     )
     from trading_framework.infrastructure.storage.metadata.registry import FileDatasetRegistry
     from trading_framework.market.continuous.identity import continuous_instrument_id
     from trading_framework.market.continuous.policy import VOLUME_RTH_CLOSE_POLICY_SLUG
-    from trading_framework.market.datasets import DatasetId
+    from trading_framework.market.datasets import DatasetId, DatasetStorageStage
     from trading_framework.market.derivation import DERIVED_OHLCV_PROVIDER
+    from trading_framework.market.models.instrument import AssetClass
     from trading_framework.time.models.timeframe import Timeframe
 
     if not storage_root.exists():
@@ -309,7 +310,7 @@ def _build_half_year_strategy_dashboard(
             status="skipped",
         )
 
-    dataset_ref = latest_published_dataset_ref(
+    dataset_ref = latest_compatible_published_dataset_ref(
         storage_root,
         DatasetId(
             instrument_id=continuous_instrument_id("NQ"),
@@ -317,6 +318,8 @@ def _build_half_year_strategy_dashboard(
             timeframe=Timeframe("1m"),
             provider=DERIVED_OHLCV_PROVIDER,
             source_id=VOLUME_RTH_CLOSE_POLICY_SLUG,
+            asset_class=AssetClass.FUTURES,
+            storage_stage=DatasetStorageStage.NORMALIZED,
         ),
     )
     if dataset_ref is None:

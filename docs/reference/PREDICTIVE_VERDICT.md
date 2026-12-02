@@ -200,7 +200,7 @@ here).
 ## 3. The `verdict.json` sidecar
 
 ```text
-PATH      user_data/workspace/research/predictive_research/runs/<run_id>/
+PATH      user_data/research/predictive_research/runs/<run_id>/
           verdict.json — a sidecar beside metrics.json. Nothing already in
           the run directory is rewritten, moved, re-derived or
           re-persisted.

@@ -31,6 +31,7 @@ from trading_framework.market.datasets import (
     DatasetLifecycleState,
     DatasetMetadata,
     DatasetRef,
+    DatasetStorageStage,
     ValidationStatus,
 )
 from trading_framework.market.importers import (
@@ -40,6 +41,7 @@ from trading_framework.market.importers import (
     ImportManifest,
 )
 from trading_framework.market.models import MarketTrade
+from trading_framework.market.models.instrument import AssetClass
 from trading_framework.market.validation import ValidationResult
 from trading_framework.time.clocks.protocol import Clock
 from trading_framework.time.clocks.system import SystemClock
@@ -238,6 +240,8 @@ def import_databento_contract_trades_archive(
                 timeframe=Timeframe("tick"),
                 provider="databento",
                 source_id=config.source_id,
+                asset_class=AssetClass.FUTURES,
+                storage_stage=DatasetStorageStage.RAW,
             )
         )
         manifest = ImportManifest(

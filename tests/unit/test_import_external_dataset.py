@@ -1,17 +1,27 @@
 """Import external dataset use case tests."""
 
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
+
+import pytest
 
 from tests.fixtures.market_data import OHLCV_SAMPLE_1M_ROW_COUNT
 from trading_framework.application.market_data import (
     ImportExternalDatasetRequest,
     import_external_dataset,
 )
+from trading_framework.core.exceptions import ValidationError
 from trading_framework.core.identifiers import Identifier
 from trading_framework.infrastructure.storage.metadata.registry import FileDatasetRegistry
 from trading_framework.infrastructure.storage.parquet.repository import ParquetDatasetRepository
-from trading_framework.market.datasets import DatasetId, DatasetLifecycleState, ValidationStatus
+from trading_framework.market.datasets import (
+    DatasetId,
+    DatasetLifecycleState,
+    DatasetStorageStage,
+    ValidationStatus,
+)
+from trading_framework.market.models.instrument import AssetClass
 from trading_framework.market.normalization import OhlcvColumnMapping, OhlcvImportConfig
 from trading_framework.market.repositories import HistoricalBarQuery
 from trading_framework.market.temporal import BarTimestampSemantics
@@ -31,6 +41,8 @@ def _request(path: Path) -> ImportExternalDatasetRequest:
             timeframe=Timeframe("1m"),
             provider="csv",
             source_id="sample-file",
+            asset_class=AssetClass.FUTURES,
+            storage_stage=DatasetStorageStage.NORMALIZED,
         ),
         import_config=OhlcvImportConfig(
             column_mapping=OhlcvColumnMapping(
@@ -113,3 +125,14 @@ def test_import_external_dataset_marks_failed_validation_without_writing_bars(
         )
         == []
     )
+
+
+def test_import_external_dataset_rejects_missing_storage_stage(
+    tmp_path: Path,
+    ohlcv_sample_1m_path: Path,
+) -> None:
+    request = _request(ohlcv_sample_1m_path)
+    request = replace(request, dataset_id=replace(request.dataset_id, storage_stage=None))
+
+    with pytest.raises(ValidationError, match="explicit storage_stage"):
+        import_external_dataset(request, storage_root=tmp_path)

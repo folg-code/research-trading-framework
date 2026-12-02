@@ -8,7 +8,7 @@ computes and writes ``analytics/drawdown_episodes.parquet`` and
 ``equity.parquet``/``trades.parquet``. No simulator rerun.
 
     uv run python scripts/strategy_research/backfill_run_analytics.py \\
-        --storage-root user_data/workspace --run-id <run_id>
+        --storage-root user_data --run-id <run_id>
 
 Assumption values default to ``SimulationAssumptions``'s own dataclass
 defaults (fill policy ``next_bar_open``/``next_bar_open``, 0 slippage, 0

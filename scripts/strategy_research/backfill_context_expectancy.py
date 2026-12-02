@@ -14,7 +14,7 @@ This recomputes Market Analysis components (deterministic, read-only) --
 it does NOT rerun BarSequentialSimulator.
 
     uv run python scripts/strategy_research/backfill_context_expectancy.py \\
-        --storage-root user_data/workspace --run-id <run_id> \\
+        --storage-root user_data --run-id <run_id> \\
         --strategy-source-ref "pkg.module:build_strategy"
 """
 

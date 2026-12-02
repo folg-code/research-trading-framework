@@ -12,7 +12,7 @@ workspace mounted.
 
     uv run python scripts/dashboard/generate_btc_signal_quality_projection.py
     uv run python scripts/dashboard/generate_btc_signal_quality_projection.py \\
-        --storage-root user_data/workspace
+        --storage-root user_data
 """
 
 from __future__ import annotations

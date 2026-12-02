@@ -41,9 +41,11 @@ from trading_framework.market.datasets import (
     DatasetLifecycleState,
     DatasetMetadata,
     DatasetRef,
+    DatasetStorageStage,
     ValidationStatus,
 )
 from trading_framework.market.importers import MANIFEST_VERSION, ImportManifest
+from trading_framework.market.models.instrument import AssetClass
 from trading_framework.time.clocks.system import SystemClock
 from trading_framework.time.models.timeframe import Timeframe
 from trading_framework.time.sessions import CmeEsRthSessionResolver
@@ -237,6 +239,8 @@ def main(argv: list[str] | None = None) -> int:
                                 timeframe=Timeframe("tick"),
                                 provider="databento",
                                 source_id=args.source_id,
+                                asset_class=AssetClass.FUTURES,
+                                storage_stage=DatasetStorageStage.RAW,
                             )
                         )
 

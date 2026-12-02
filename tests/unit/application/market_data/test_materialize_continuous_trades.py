@@ -151,7 +151,9 @@ def test_materialize_continuous_trades_persists_manifest_and_partitions(tmp_path
 
     assert result.reused is False
     assert result.record_count == 2
-    assert str(result.dataset_ref).startswith("NQ.c.0|trades|tick|continuous|volume-rth-close@")
+    assert str(result.dataset_ref).startswith(
+        "NQ.c.0|trades|tick|continuous|volume-rth-close|futures|normalized@"
+    )
     manifest_path = continuous_trades_manifest_path(storage_root, result.dataset_ref)
     assert manifest_path.exists()
     manifest = read_continuous_trades_manifest(manifest_path)

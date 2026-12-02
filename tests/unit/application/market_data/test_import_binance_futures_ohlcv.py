@@ -22,8 +22,10 @@ from trading_framework.core.exceptions import ValidationError
 from trading_framework.core.identifiers import Identifier
 from trading_framework.infrastructure.storage.metadata.registry import FileDatasetRegistry
 from trading_framework.infrastructure.storage.parquet.repository import ParquetDatasetRepository
-from trading_framework.market.datasets import DatasetLifecycleState
+from trading_framework.infrastructure.storage.paths import dataset_bars_path
+from trading_framework.market.datasets import DatasetId, DatasetLifecycleState, DatasetRef
 from trading_framework.time.clocks.fixed import FixedClock
+from trading_framework.time.models.timeframe import Timeframe
 
 _INTERVAL_MS = 60_000
 _SECRET_API_KEY = "do-not-leak-me-98765"
@@ -36,6 +38,24 @@ class _FakeHeaders:
 
     def get(self, name: str, default: str | None = None) -> str | None:
         return self._values.get(name, default)
+
+
+def test_read_manifest_keeps_legacy_bars_adjacent_path(tmp_path: Path) -> None:
+    dataset_ref = DatasetRef(
+        DatasetId(
+            instrument_id=Identifier("BTCUSDT.P"),
+            data_type="ohlcv",
+            timeframe=Timeframe("1m"),
+            provider="binance",
+            source_id="binance-usdm-klines-v1",
+        ),
+        version=1,
+    )
+    manifest_path = dataset_bars_path(tmp_path, dataset_ref).parent / "import_manifest.json"
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    manifest_path.write_text('{"provider": "binance"}', encoding="utf-8")
+
+    assert read_binance_import_manifest(tmp_path, dataset_ref) == {"provider": "binance"}
 
 
 class _FakeResponse:

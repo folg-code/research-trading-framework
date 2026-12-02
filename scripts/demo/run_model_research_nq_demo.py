@@ -196,19 +196,20 @@ def _write_published_fixture_dataset(storage_root: Path) -> DatasetRef:
 def _resolve_half_year_dataset(storage_root: Path) -> DatasetRef:
     from trading_framework.core.exceptions import ValidationError
     from trading_framework.infrastructure.storage.metadata.discovery import (
-        latest_published_dataset_ref,
+        latest_compatible_published_dataset_ref,
     )
     from trading_framework.market.continuous.identity import continuous_instrument_id
     from trading_framework.market.continuous.policy import VOLUME_RTH_CLOSE_POLICY_SLUG
-    from trading_framework.market.datasets import DatasetId
+    from trading_framework.market.datasets import DatasetId, DatasetStorageStage
     from trading_framework.market.derivation import DERIVED_OHLCV_PROVIDER
+    from trading_framework.market.models.instrument import AssetClass
     from trading_framework.time.models.timeframe import Timeframe
 
     if not storage_root.exists():
         msg = f"half-year storage not found: {storage_root}"
         raise ValidationError(msg)
 
-    dataset_ref = latest_published_dataset_ref(
+    dataset_ref = latest_compatible_published_dataset_ref(
         storage_root,
         DatasetId(
             instrument_id=continuous_instrument_id("NQ"),
@@ -216,6 +217,8 @@ def _resolve_half_year_dataset(storage_root: Path) -> DatasetRef:
             timeframe=Timeframe("1m"),
             provider=DERIVED_OHLCV_PROVIDER,
             source_id=VOLUME_RTH_CLOSE_POLICY_SLUG,
+            asset_class=AssetClass.FUTURES,
+            storage_stage=DatasetStorageStage.NORMALIZED,
         ),
     )
     if dataset_ref is None:

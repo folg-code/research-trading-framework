@@ -228,27 +228,27 @@ of honest outcome.
 ```bash
 # 1. Build the SIGNAL_QUALITY dataset (signal_occurrences, real BTC data)
 uv run python scripts/strategy_research/build_btc_signal_quality_study.py \
-    --storage-root /absolute/path/to/user_data/workspace
+    --storage-root /absolute/path/to/user_data
 
 # 2. Fit sklearn.logistic
 uv run python scripts/predictive_research/run_predictive_research.py \
-    --storage-root /absolute/path/to/user_data/workspace \
+    --storage-root /absolute/path/to/user_data \
     --dataset-id 437f6b7f9240208f \
     --family sklearn.logistic --seed 42 --task-type CLASSIFICATION
 
 # 3. Promote
 uv run python scripts/predictive_research/promote_predictive_run.py \
-    --storage-root /absolute/path/to/user_data/workspace \
+    --storage-root /absolute/path/to/user_data \
     --run-id 2ef6426b3cc06463
 
 # 4. Baseline vs. score-filtered comparison
 uv run python scripts/strategy_research/run_btc_signal_quality_comparison.py \
-    --storage-root /absolute/path/to/user_data/workspace \
+    --storage-root /absolute/path/to/user_data \
     --artifact-fingerprint 00e919cc8f950eb8da7217b9e00f8bfb463642c4f2e114d325372404b9b368a3 \
     --threshold 0.5
 ```
 
-`user_data/workspace` is gitignored (ADR-0002); the published `BTCUSDT.P`
+`user_data` is gitignored (ADR-0002); the published `BTCUSDT.P`
 dataset it must contain is the same one Sprint 052 used
 (`docs/reference/examples/BTC_PREDICTIVE_STUDY.md`), already present on the
 maintainer's machine as of this study.

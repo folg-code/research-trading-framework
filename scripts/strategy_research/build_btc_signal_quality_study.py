@@ -26,7 +26,7 @@ target: BINARY, horizon matching the strategy's own bracket-exit timeout
 Usage::
 
     uv run python scripts/strategy_research/build_btc_signal_quality_study.py \
-        --storage-root /absolute/path/to/user_data/workspace
+        --storage-root /absolute/path/to/user_data
 """
 
 from __future__ import annotations

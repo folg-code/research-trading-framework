@@ -59,8 +59,10 @@ from trading_framework.market.datasets import (
     DatasetLifecycleState,
     DatasetMetadata,
     DatasetRef,
+    DatasetStorageStage,
     ValidationStatus,
 )
+from trading_framework.market.models.instrument import AssetClass
 from trading_framework.time.clocks.protocol import Clock
 from trading_framework.time.clocks.system import SystemClock
 from trading_framework.time.models.timeframe import Timeframe
@@ -339,6 +341,8 @@ def _writable_continuous_dataset_ref(
                 timeframe=Timeframe("tick"),
                 provider=CONTINUOUS_TRADES_PROVIDER,
                 source_id=request.policy_slug,
+                asset_class=AssetClass.FUTURES,
+                storage_stage=DatasetStorageStage.NORMALIZED,
             )
         )
         _register_working_continuous_dataset(

@@ -27,13 +27,19 @@ from trading_framework.infrastructure.observability.memory_stats import process_
 from trading_framework.infrastructure.observability.phase_timer import PhaseTimer
 from trading_framework.infrastructure.observability.profile_context import phase_timer_context
 from trading_framework.infrastructure.storage.metadata.discovery import (
-    latest_published_dataset_ref,
+    latest_compatible_published_dataset_ref,
 )
 from trading_framework.infrastructure.storage.metadata.registry import FileDatasetRegistry
 from trading_framework.market.continuous.identity import continuous_instrument_id
 from trading_framework.market.continuous.policy import VOLUME_RTH_CLOSE_POLICY_SLUG
-from trading_framework.market.datasets import DatasetId, DatasetLifecycleState, DatasetRef
+from trading_framework.market.datasets import (
+    DatasetId,
+    DatasetLifecycleState,
+    DatasetRef,
+    DatasetStorageStage,
+)
 from trading_framework.market.derivation import DERIVED_OHLCV_PROVIDER
+from trading_framework.market.models.instrument import AssetClass
 from trading_framework.market_analysis.models.time_range import TimeRange
 from trading_framework.research.simulation import SimulationAssumptions
 from trading_framework.strategy import build_canonical_strategy_model
@@ -115,6 +121,8 @@ def _continuous_ohlcv_dataset_id(product: str, policy_slug: str) -> DatasetId:
         timeframe=Timeframe("1m"),
         provider=DERIVED_OHLCV_PROVIDER,
         source_id=policy_slug,
+        asset_class=AssetClass.FUTURES,
+        storage_stage=DatasetStorageStage.NORMALIZED,
     )
 
 
@@ -129,7 +137,7 @@ def resolve_continuous_ohlcv_dataset_ref(
     if explicit_ref is not None:
         return DatasetRef.parse(explicit_ref)
 
-    dataset_ref = latest_published_dataset_ref(
+    dataset_ref = latest_compatible_published_dataset_ref(
         storage_root,
         _continuous_ohlcv_dataset_id(product, policy_slug),
     )
