@@ -3,25 +3,21 @@
 Canonical workspace root (``--storage-root`` / operator workspace)::
 
     <workspace>/
-      market_data/
-        raw/              # vendor archives (immutable)
-        metadata/         # dataset registry JSON
-        normalized/       # published Parquet market facts
-        continuous/       # roll schedules and related artifacts
+      market_data/{asset_class}/{provider}/{instrument_id}/
+        raw/{resolution}/v{version}/
+        normalized/{resolution}/v{version}/
       research/
 
-  Market-data metadata/normalized layout (``DatasetId.asset_class`` set -- every
-  newly constructed identity, market-data directory-layout simplification):
+  Canonical market-data layout (``DatasetId.storage_stage`` set):
 
-      market_data/{metadata|normalized}/{asset_class}/{provider}/{instrument_id}/{timeframe}/
-        {data_type}.{source_id}.v{version}.{json|parquet}
+      market_data/{asset_class}/{provider}/{instrument_id}/{raw|normalized}/{timeframe}/v{version}/
+        {data_type}.{source_id}.{metadata.json|parquet|partitions/...}
 
-  e.g.
-  ``market_data/normalized/crypto/binance/BTCUSDT.P/1m/ohlcv.binance-usdm-klines-v1.v1.parquet``.
-  No ``v{version}`` *directory* and no bare ``data_type``/``provider`` segment
-  chain between instrument and file; the filename alone disambiguates data
-  type, source series and version when a provider supplies more than one
-  series for the same instrument/timeframe.
+  e.g. ``market_data/crypto/binance/BTCUSDT.P/raw/1m/v1/ohlcv.binance-usdm-klines-v1.parquet``.
+
+  The prior asset-class layout and the original legacy layout remain readable
+  through references that do not carry ``storage_stage``. They are never used
+  for newly constructed market-data identities.
 
   Legacy layout (``DatasetId.asset_class`` unset -- every identity persisted
   before the simplification; ``DatasetRef.parse()`` still resolves these):
@@ -224,12 +220,35 @@ def promoted_artifact_payload_path(root: Path, artifact_fingerprint: str) -> Pat
     return promoted_artifact_dir(root, artifact_fingerprint) / "artifact.json"
 
 
-def _new_layout_dataset_dir(root: Path, dataset_ref: DatasetRef, *, kind: str) -> Path:
-    """Directory for a NEW-layout dataset (``asset_class`` set). ``kind`` is
-    ``"metadata"`` or ``"normalized"``. No version segment -- version is
-    encoded in the filename (``_dataset_filename``)."""
+def _canonical_layout_version_dir(root: Path, dataset_ref: DatasetRef) -> Path:
+    """Return the canonical version directory for a stage-qualified dataset."""
     dataset_id = dataset_ref.dataset_id
-    assert dataset_id.asset_class is not None  # caller-checked; narrows for mypy
+    assert dataset_id.asset_class is not None
+    assert dataset_id.storage_stage is not None
+    for part in (
+        dataset_id.provider,
+        dataset_id.instrument_id.value,
+        dataset_id.data_type,
+        dataset_id.source_id,
+    ):
+        if part in (".", "..") or _SAFE_FILENAME_PART.fullmatch(part) is None:
+            msg = f"unsafe market-data path component: {part!r}"
+            raise ValueError(msg)
+    return (
+        market_data_root(root)
+        / dataset_id.asset_class.value
+        / dataset_id.provider
+        / dataset_id.instrument_id.value
+        / dataset_id.storage_stage.value
+        / dataset_id.timeframe.value
+        / f"v{dataset_ref.version}"
+    )
+
+
+def _previous_layout_dataset_dir(root: Path, dataset_ref: DatasetRef, *, kind: str) -> Path:
+    """Return the asset-class layout used before storage stages were explicit."""
+    dataset_id = dataset_ref.dataset_id
+    assert dataset_id.asset_class is not None
     for part in (dataset_id.provider, dataset_id.instrument_id.value, dataset_id.source_id):
         if part in (".", "..") or _SAFE_FILENAME_PART.fullmatch(part) is None:
             msg = f"unsafe market-data path component: {part!r}"
@@ -289,8 +308,12 @@ def _dataset_filename(dataset_ref: DatasetRef, extension: str) -> str:
 def dataset_metadata_path(root: Path, dataset_ref: DatasetRef) -> Path:
     """Return the metadata file path for a dataset version."""
     dataset_id = dataset_ref.dataset_id
+    if dataset_id.storage_stage is not None:
+        return _canonical_layout_version_dir(root, dataset_ref) / (
+            f"{dataset_id.data_type}.{dataset_id.source_id}.metadata.json"
+        )
     if dataset_id.asset_class is not None:
-        return _new_layout_dataset_dir(root, dataset_ref, kind="metadata") / _dataset_filename(
+        return _previous_layout_dataset_dir(root, dataset_ref, kind="metadata") / _dataset_filename(
             dataset_ref, "json"
         )
     legacy_dir = _legacy_layout_identity_dir(root, dataset_ref, kind="metadata")
@@ -300,9 +323,16 @@ def dataset_metadata_path(root: Path, dataset_ref: DatasetRef) -> Path:
 def dataset_bars_path(root: Path, dataset_ref: DatasetRef) -> Path:
     """Return the Parquet bars path for a dataset version."""
     dataset_id = dataset_ref.dataset_id
+    if dataset_id.storage_stage is not None:
+        return _canonical_layout_version_dir(root, dataset_ref) / (
+            f"{dataset_id.data_type}.{dataset_id.source_id}.parquet"
+        )
     if dataset_id.asset_class is not None:
-        return _new_layout_dataset_dir(root, dataset_ref, kind="normalized") / _dataset_filename(
-            dataset_ref, "parquet"
+        return _previous_layout_dataset_dir(
+            root, dataset_ref, kind="normalized"
+        ) / _dataset_filename(
+            dataset_ref,
+            "parquet",
         )
     return _legacy_layout_dataset_dir(root, dataset_ref, kind="normalized") / "bars.parquet"
 
@@ -316,9 +346,12 @@ def dataset_ohlcv_partitions_dir(root: Path, dataset_ref: DatasetRef) -> Path:
     no per-version directory to hold it.
     """
     dataset_id = dataset_ref.dataset_id
+    if dataset_id.storage_stage is not None:
+        dirname = f"{dataset_id.data_type}.{dataset_id.source_id}.partitions"
+        return _canonical_layout_version_dir(root, dataset_ref) / dirname
     if dataset_id.asset_class is not None:
         dirname = f"{_dataset_stem(dataset_ref)}.partitions"
-        return _new_layout_dataset_dir(root, dataset_ref, kind="normalized") / dirname
+        return _previous_layout_dataset_dir(root, dataset_ref, kind="normalized") / dirname
     return _legacy_layout_dataset_dir(root, dataset_ref, kind="normalized") / "partitions"
 
 
@@ -368,9 +401,12 @@ def ohlcv_session_dates_overlapping_range(
 def continuous_ohlcv_manifest_path(root: Path, dataset_ref: DatasetRef) -> Path:
     """Return the continuous OHLCV manifest path for one dataset version."""
     dataset_id = dataset_ref.dataset_id
+    if dataset_id.storage_stage is not None:
+        filename = f"{dataset_id.data_type}.{dataset_id.source_id}.continuous_ohlcv_manifest.json"
+        return _canonical_layout_version_dir(root, dataset_ref) / filename
     if dataset_id.asset_class is not None:
         filename = f"{_dataset_stem(dataset_ref)}.continuous_ohlcv_manifest.json"
-        return _new_layout_dataset_dir(root, dataset_ref, kind="normalized") / filename
+        return _previous_layout_dataset_dir(root, dataset_ref, kind="normalized") / filename
     return (
         _legacy_layout_dataset_dir(root, dataset_ref, kind="normalized")
         / "continuous_ohlcv_manifest.json"
@@ -503,6 +539,8 @@ def partition_days_in_range(start_at: datetime, end_at: datetime) -> list[date]:
 def dataset_trades_version_dir(root: Path, dataset_ref: DatasetRef) -> Path:
     """Return the version directory for a trade dataset."""
     dataset_id = dataset_ref.dataset_id
+    if dataset_id.storage_stage is not None:
+        return _canonical_layout_version_dir(root, dataset_ref)
     return (
         market_data_root(root)
         / "normalized"
@@ -517,6 +555,11 @@ def dataset_trades_version_dir(root: Path, dataset_ref: DatasetRef) -> Path:
 
 def dataset_contract_trades_partitions_dir(root: Path, dataset_ref: DatasetRef) -> Path:
     """Return the session-date partition root for a contract trade dataset version."""
+    dataset_id = dataset_ref.dataset_id
+    if dataset_id.storage_stage is not None:
+        return dataset_trades_version_dir(root, dataset_ref) / (
+            f"{dataset_id.data_type}.{dataset_id.source_id}.partitions"
+        )
     return dataset_trades_version_dir(root, dataset_ref) / "partitions"
 
 
@@ -535,6 +578,11 @@ def dataset_contract_trades_partition_path(
 
 def dataset_trades_partitions_dir(root: Path, dataset_ref: DatasetRef) -> Path:
     """Return the day-partition root for a trade dataset version."""
+    dataset_id = dataset_ref.dataset_id
+    if dataset_id.storage_stage is not None:
+        return dataset_trades_version_dir(root, dataset_ref) / (
+            f"{dataset_id.data_type}.{dataset_id.source_id}.partitions"
+        )
     return dataset_trades_version_dir(root, dataset_ref) / "partitions"
 
 
@@ -546,6 +594,11 @@ def dataset_trades_partition_path(root: Path, dataset_ref: DatasetRef, day: date
 
 def dataset_import_manifest_path(root: Path, dataset_ref: DatasetRef) -> Path:
     """Return the import manifest path for a trade dataset version."""
+    dataset_id = dataset_ref.dataset_id
+    if dataset_id.storage_stage is not None:
+        return dataset_trades_version_dir(root, dataset_ref) / (
+            f"{dataset_id.data_type}.{dataset_id.source_id}.import_manifest.json"
+        )
     return dataset_trades_version_dir(root, dataset_ref) / "import_manifest.json"
 
 
@@ -618,6 +671,11 @@ def roll_schedule_manifest_path(
 
 def continuous_trades_manifest_path(root: Path, dataset_ref: DatasetRef) -> Path:
     """Return the continuous trades manifest path for one dataset version."""
+    dataset_id = dataset_ref.dataset_id
+    if dataset_id.storage_stage is not None:
+        return dataset_trades_version_dir(root, dataset_ref) / (
+            f"{dataset_id.data_type}.{dataset_id.source_id}.continuous_manifest.json"
+        )
     return dataset_trades_version_dir(root, dataset_ref) / "continuous_manifest.json"
 
 

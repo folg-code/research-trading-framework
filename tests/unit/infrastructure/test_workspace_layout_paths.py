@@ -3,9 +3,13 @@
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+import pytest
+
 from trading_framework.core.identifiers import Identifier
 from trading_framework.infrastructure.storage.paths import (
     dataset_bars_path,
+    dataset_contract_trades_partitions_dir,
+    dataset_import_manifest_path,
     dataset_metadata_path,
     market_data_raw_root,
     market_data_root,
@@ -23,7 +27,7 @@ from trading_framework.infrastructure.storage.paths import (
     signal_research_run_dir,
     strategy_research_run_dir,
 )
-from trading_framework.market.datasets import DatasetId, DatasetRef
+from trading_framework.market.datasets import DatasetId, DatasetRef, DatasetStorageStage
 from trading_framework.market.models.instrument import AssetClass
 from trading_framework.time.models.timeframe import Timeframe
 
@@ -181,6 +185,78 @@ def test_new_layout_dataset_paths_use_asset_class_provider_instrument_timeframe(
         / "BTCUSDT.P"
         / "1m"
         / "ohlcv.binance-usdm-klines-v1.v1.parquet"
+    )
+
+
+def test_canonical_raw_dataset_paths_use_version_directory(tmp_path: Path) -> None:
+    workspace = tmp_path / "user_data"
+    dataset_ref = DatasetRef(
+        dataset_id=DatasetId(
+            instrument_id=Identifier("BTCUSDT.P"),
+            data_type="ohlcv",
+            timeframe=Timeframe("1m"),
+            provider="binance",
+            source_id="binance-usdm-klines-v1",
+            asset_class=AssetClass.CRYPTO,
+            storage_stage=DatasetStorageStage.RAW,
+        ),
+        version=3,
+    )
+
+    version_dir = (
+        workspace / "market_data" / "crypto" / "binance" / "BTCUSDT.P" / "raw" / "1m" / "v3"
+    )
+    assert dataset_metadata_path(workspace, dataset_ref) == (
+        version_dir / "ohlcv.binance-usdm-klines-v1.metadata.json"
+    )
+    assert dataset_bars_path(workspace, dataset_ref) == (
+        version_dir / "ohlcv.binance-usdm-klines-v1.parquet"
+    )
+
+
+def test_canonical_layout_rejects_unsafe_data_type(tmp_path: Path) -> None:
+    dataset_ref = DatasetRef(
+        dataset_id=DatasetId(
+            instrument_id=Identifier("BTCUSDT.P"),
+            data_type="../escape",
+            timeframe=Timeframe("1m"),
+            provider="binance",
+            source_id="binance-usdm-klines-v1",
+            asset_class=AssetClass.CRYPTO,
+            storage_stage=DatasetStorageStage.RAW,
+        ),
+        version=1,
+    )
+
+    with pytest.raises(ValueError, match="unsafe market-data path component"):
+        dataset_metadata_path(tmp_path / "user_data", dataset_ref)
+
+
+def test_canonical_raw_ticks_keep_partitions_and_manifest_source_qualified(
+    tmp_path: Path,
+) -> None:
+    workspace = tmp_path / "user_data"
+    dataset_ref = DatasetRef(
+        dataset_id=DatasetId(
+            instrument_id=Identifier("NQ.NQM6"),
+            data_type="trades",
+            timeframe=Timeframe("tick"),
+            provider="databento",
+            source_id="nq-cme-trades",
+            asset_class=AssetClass.FUTURES,
+            storage_stage=DatasetStorageStage.RAW,
+        ),
+        version=2,
+    )
+    version_dir = (
+        workspace / "market_data" / "futures" / "databento" / "NQ.NQM6" / "raw" / "tick" / "v2"
+    )
+
+    assert dataset_contract_trades_partitions_dir(workspace, dataset_ref) == (
+        version_dir / "trades.nq-cme-trades.partitions"
+    )
+    assert dataset_import_manifest_path(workspace, dataset_ref) == (
+        version_dir / "trades.nq-cme-trades.import_manifest.json"
     )
 
 

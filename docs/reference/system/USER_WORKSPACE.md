@@ -11,10 +11,9 @@ Canonical layout (``--storage-root`` = workspace root, usually ``user_data/``):
 ```text
 user_data/
 ├── market_data/
-│   ├── raw/                 # immutable vendor archives
-│   ├── metadata/            # dataset registry JSON
-│   ├── normalized/          # published Parquet market facts
-│   └── continuous/          # roll schedules
+│   └── {asset_class}/{provider}/{instrument_id}/
+│       ├── raw/{resolution}/v{version}/
+│       └── normalized/{timeframe}/v{version}/
 ├── research/
 │   ├── market_research/     # Signal Research runs + family experiments
 │   ├── strategy_research/   # Strategy Research runs
@@ -29,10 +28,8 @@ user_data/
 
 | User-owned area | Purpose |
 |---|---|
-| `market_data/raw/` | vendor archives (DBN, CSV, …); never overwritten |
-| `market_data/metadata/` | dataset registry and lifecycle metadata |
-| `market_data/normalized/` | published Parquet market facts |
-| `market_data/continuous/` | roll schedules and related artifacts |
+| `market_data/*/*/*/raw/` | immutable provider-origin canonical market facts |
+| `market_data/*/*/*/normalized/` | validated or derived timeframe datasets |
 | `research/market_research/` | Signal Research runs and model-family experiments |
 | `research/strategy_research/` | Strategy Research runs |
 | `research/strategy_robustness/` | robustness experiments |
@@ -43,6 +40,13 @@ user_data/
 
 Path helpers: `src/trading_framework/infrastructure/storage/paths.py`.<br>
 Migration: `scripts/ops/migrate_user_data_workspace.py`.
+
+New dataset writes use the stage-qualified layout from ADR-0045. Older
+`metadata/`, `normalized/` and `continuous/` trees remain readable and are not
+automatically moved. Here `raw` means provider-origin facts decoded into the
+canonical market schema; retained vendor payloads are governed separately.
+The generic external-file importer temporarily retains deprecated five-field
+write compatibility until its callers supply explicit asset-class metadata.
 
 Users extend the system through:
 
