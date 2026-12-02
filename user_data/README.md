@@ -14,10 +14,9 @@ Framework code in `src/` must not import concrete modules from `user_data/`.
 ```text
 user_data/
 ├── market_data/
-│   ├── raw/                 # immutable vendor archives (DBN, CSV, …)
-│   ├── metadata/            # dataset registry JSON
-│   ├── normalized/          # published Parquet market facts
-│   └── continuous/          # roll schedules and related artifacts
+│   └── {asset_class}/{provider}/{instrument_id}/
+│       ├── raw/{resolution}/v{version}/
+│       └── normalized/{timeframe}/v{version}/
 ├── research/
 │   ├── market_research/     # Signal Research (market/signal model evaluation)
 │   │   ├── runs/{run_id}/
@@ -35,7 +34,7 @@ user_data/
 
 ### Rules
 
-- Keep **raw** archives immutable; rebuild normalized datasets from raw when needed.
+- Keep **raw canonical market facts** immutable; rebuild normalized datasets from raw when needed.
 - Do **not** create new top-level `storage_*` directories.
 - Research outputs belong under `research/<track>/runs` or `.../experiments`.
 - Prefer report HTML next to the run (`.../report/`) over loose files in `reports/`.

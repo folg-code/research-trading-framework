@@ -2,7 +2,7 @@
 
 ## Status
 
-PROPOSED
+SUPERSEDED by ADR-0045 before acceptance.
 
 Drafted implementing the maintainer's own ticket
 (`docs/vision/MARKET_DATA_LAYOUT_TICKET.md`, status `in progress`) rather

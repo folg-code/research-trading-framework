@@ -6,6 +6,7 @@ from trading_framework.core.identifiers import Identifier
 from trading_framework.market.datasets import (
     DatasetId,
     DatasetRef,
+    DatasetStorageStage,
     DatasetVersionPolicy,
     InMemoryDatasetVersionAllocator,
     MaterialChangeReason,
@@ -50,6 +51,36 @@ def test_dataset_ref_round_trip_with_asset_class() -> None:
     assert parsed.dataset_id.asset_class is AssetClass.CRYPTO
 
 
+def test_dataset_ref_round_trip_with_storage_stage() -> None:
+    dataset_id = DatasetId(
+        instrument_id=Identifier("BTCUSDT.P"),
+        data_type="ohlcv",
+        timeframe=Timeframe("1m"),
+        provider="binance",
+        source_id="binance-usdm-klines-v1",
+        asset_class=AssetClass.CRYPTO,
+        storage_stage=DatasetStorageStage.RAW,
+    )
+    dataset_ref = DatasetRef(dataset_id, version=3)
+
+    assert str(dataset_ref) == ("BTCUSDT.P|ohlcv|1m|binance|binance-usdm-klines-v1|crypto|raw@3")
+    assert DatasetRef.parse(str(dataset_ref)) == dataset_ref
+
+
+def test_storage_stage_requires_asset_class() -> None:
+    from trading_framework.core.exceptions import ValidationError
+
+    with pytest.raises(ValidationError, match="storage_stage requires asset_class"):
+        DatasetId(
+            instrument_id=Identifier("ES.c.0"),
+            data_type="ohlcv",
+            timeframe=Timeframe("1m"),
+            provider="csv",
+            source_id="sample-file",
+            storage_stage=DatasetStorageStage.RAW,
+        )
+
+
 def test_dataset_ref_parse_rejects_unknown_asset_class() -> None:
     from trading_framework.core.exceptions import ValidationError
 
@@ -63,7 +94,7 @@ def test_dataset_ref_parse_rejects_wrong_field_count() -> None:
     with pytest.raises(ValidationError):
         DatasetRef.parse("a|b|c|d@1")
     with pytest.raises(ValidationError):
-        DatasetRef.parse("a|b|c|d|e|f|g@1")
+        DatasetRef.parse("a|b|c|d|e|f|g|h@1")
 
 
 def test_version_allocator_increments_per_dataset_id() -> None:

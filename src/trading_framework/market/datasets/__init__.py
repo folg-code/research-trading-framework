@@ -45,7 +45,7 @@ Examples
    semantic bar timing changed.
 """
 
-from trading_framework.market.datasets.identity import DatasetId, DatasetRef
+from trading_framework.market.datasets.identity import DatasetId, DatasetRef, DatasetStorageStage
 from trading_framework.market.datasets.lifecycle import (
     DatasetLifecycleState,
     assert_published_is_immutable,
@@ -64,6 +64,7 @@ __all__ = [
     "DatasetLifecycleState",
     "DatasetMetadata",
     "DatasetRef",
+    "DatasetStorageStage",
     "DatasetVersionAllocator",
     "DatasetVersionPolicy",
     "InMemoryDatasetVersionAllocator",

@@ -1,6 +1,7 @@
 """Dataset identity value objects."""
 
 from dataclasses import dataclass
+from enum import StrEnum
 
 from trading_framework.core.exceptions import ValidationError
 from trading_framework.core.identifiers import Identifier
@@ -11,19 +12,28 @@ _DATASET_REF_SEPARATOR = "@"
 _DATASET_ID_SEPARATOR = "|"
 _LEGACY_IDENTITY_FIELD_COUNT = 5
 _IDENTITY_FIELD_COUNT_WITH_ASSET_CLASS = 6
+_IDENTITY_FIELD_COUNT_WITH_STORAGE_STAGE = 7
+
+
+class DatasetStorageStage(StrEnum):
+    """Physical role of a market dataset in the source-to-research pipeline."""
+
+    RAW = "raw"
+    NORMALIZED = "normalized"
 
 
 @dataclass(frozen=True, slots=True)
 class DatasetId:
     """Stable logical dataset identity.
 
-    ``asset_class`` is optional for backward compatibility only:
+    ``asset_class`` and ``storage_stage`` are optional for backward compatibility only:
     identities parsed from a legacy 5-field canonical string (written before
     the market-data directory layout simplification) carry ``None`` and
-    resolve through the legacy flat storage layout. Every NEWLY constructed
-    identity must set ``asset_class`` explicitly -- there is no inferred or
-    defaulted classification, specifically so a CFD instrument can never
-    silently fall back to ``FUTURES`` (or any other class) by omission.
+    resolve through the legacy flat storage layout. New stage-qualified
+    identities set both explicitly -- there is no inferred or defaulted
+    classification, specifically so a CFD instrument can never silently fall
+    back to ``FUTURES`` (or any other class) by omission. The generic external
+    importer temporarily retains an explicit legacy-write compatibility path.
     """
 
     instrument_id: Identifier
@@ -32,6 +42,7 @@ class DatasetId:
     provider: str
     source_id: str
     asset_class: AssetClass | None = None
+    storage_stage: DatasetStorageStage | None = None
 
     def __post_init__(self) -> None:
         normalized_data_type = self.data_type.strip().lower()
@@ -52,6 +63,9 @@ class DatasetId:
             object.__setattr__(self, "provider", normalized_provider)
         if normalized_source_id != self.source_id:
             object.__setattr__(self, "source_id", normalized_source_id)
+        if self.storage_stage is not None and self.asset_class is None:
+            msg = "storage_stage requires asset_class"
+            raise ValidationError(msg)
 
     def canonical(self) -> str:
         """Return the stable canonical identity string.
@@ -59,8 +73,9 @@ class DatasetId:
         Legacy shape (``asset_class`` unset): 5 ``|``-separated fields, byte
         identical to every canonical string ever persisted before the
         directory-layout simplification -- old ``DatasetRef`` values must
-        keep resolving (``parse()`` below). New identities append
-        ``asset_class`` as a 6th field.
+        keep resolving (``parse()`` below). The previous layout appends
+        ``asset_class`` as a 6th field; stage-qualified identities append
+        ``storage_stage`` as a 7th field.
         """
         fields = [
             self.instrument_id.value,
@@ -71,6 +86,8 @@ class DatasetId:
         ]
         if self.asset_class is not None:
             fields.append(self.asset_class.value)
+        if self.storage_stage is not None:
+            fields.append(self.storage_stage.value)
         return _DATASET_ID_SEPARATOR.join(fields)
 
 
@@ -93,11 +110,10 @@ class DatasetRef:
     def parse(cls, value: str) -> "DatasetRef":
         """Parse a canonical ``DatasetRef`` string.
 
-        Accepts both the legacy 5-field identity (no ``asset_class`` --
-        every reference persisted before the directory-layout
-        simplification) and the current 6-field identity (``asset_class``
-        appended). This is the one place old ``DatasetRef`` values must
-        keep resolving; do not tighten this back to 5-only.
+        Accepts the legacy 5-field identity, the previous 6-field identity
+        with ``asset_class``, and the canonical 7-field identity with
+        ``storage_stage``. This is the one place old ``DatasetRef`` values
+        must keep resolving; do not remove either compatibility shape.
         """
         if _DATASET_REF_SEPARATOR not in value:
             msg = f"invalid dataset reference: {value!r}"
@@ -107,6 +123,7 @@ class DatasetRef:
         if len(parts) == _LEGACY_IDENTITY_FIELD_COUNT:
             instrument_id, data_type, timeframe_value, provider, source_id = parts
             asset_class: AssetClass | None = None
+            storage_stage: DatasetStorageStage | None = None
         elif len(parts) == _IDENTITY_FIELD_COUNT_WITH_ASSET_CLASS:
             instrument_id, data_type, timeframe_value, provider, source_id, asset_class_value = (
                 parts
@@ -115,6 +132,23 @@ class DatasetRef:
                 asset_class = AssetClass(asset_class_value)
             except ValueError as exc:
                 msg = f"invalid dataset reference asset_class: {value!r}"
+                raise ValidationError(msg) from exc
+            storage_stage = None
+        elif len(parts) == _IDENTITY_FIELD_COUNT_WITH_STORAGE_STAGE:
+            (
+                instrument_id,
+                data_type,
+                timeframe_value,
+                provider,
+                source_id,
+                asset_class_value,
+                storage_stage_value,
+            ) = parts
+            try:
+                asset_class = AssetClass(asset_class_value)
+                storage_stage = DatasetStorageStage(storage_stage_value)
+            except ValueError as exc:
+                msg = f"invalid dataset reference classification: {value!r}"
                 raise ValidationError(msg) from exc
         else:
             msg = f"invalid dataset reference: {value!r}"
@@ -132,6 +166,7 @@ class DatasetRef:
                 provider=provider,
                 source_id=source_id,
                 asset_class=asset_class,
+                storage_stage=storage_stage,
             ),
             version=version,
         )

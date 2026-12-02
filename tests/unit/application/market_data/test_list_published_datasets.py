@@ -16,8 +16,10 @@ from trading_framework.market.datasets import (
     DatasetLifecycleState,
     DatasetMetadata,
     DatasetRef,
+    DatasetStorageStage,
     ValidationStatus,
 )
+from trading_framework.market.models.instrument import AssetClass
 from trading_framework.time.models.timeframe import Timeframe
 
 _START_AT = datetime(2024, 1, 1, 12, 0, tzinfo=UTC)
@@ -116,3 +118,26 @@ def test_list_published_datasets_sorted_by_metadata_path(tmp_path: Path) -> None
     assert [summary.instrument_id for summary in summaries] == sorted(
         summary.instrument_id for summary in summaries
     )
+
+
+def test_list_published_datasets_includes_stage_qualified_metadata(tmp_path: Path) -> None:
+    storage_root = tmp_path / "data"
+    registry = FileDatasetRegistry(storage_root)
+    dataset_ref = DatasetRef(
+        DatasetId(
+            instrument_id=Identifier("BTCUSDT.P"),
+            data_type="ohlcv",
+            timeframe=Timeframe("1m"),
+            provider="binance",
+            source_id="binance-usdm-klines-v1",
+            asset_class=AssetClass.CRYPTO,
+            storage_stage=DatasetStorageStage.RAW,
+        ),
+        version=1,
+    )
+    registry.register(_metadata(dataset_ref, lifecycle=DatasetLifecycleState.WORKING))
+    registry.update(_metadata(dataset_ref, lifecycle=DatasetLifecycleState.PUBLISHED))
+
+    summaries = list_published_datasets(storage_root)
+
+    assert [summary.dataset_ref for summary in summaries] == [str(dataset_ref)]

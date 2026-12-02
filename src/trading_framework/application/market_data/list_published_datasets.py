@@ -40,12 +40,18 @@ def list_published_datasets(storage_root: Path) -> tuple[PublishedDatasetSummary
     entry is skipped rather than raised, since one bad file must not break the
     whole listing for every other dataset.
     """
-    metadata_root = market_data_root(storage_root) / _METADATA_DIR_NAME
-    if not metadata_root.is_dir():
-        return ()
+    market_root = market_data_root(storage_root)
+    legacy_metadata_root = market_root / _METADATA_DIR_NAME
+    metadata_paths = (
+        set(legacy_metadata_root.rglob("*.json"))
+        if legacy_metadata_root.is_dir()
+        else set()
+    )
+    if market_root.is_dir():
+        metadata_paths.update(market_root.rglob("*.metadata.json"))
 
     summaries: list[PublishedDatasetSummary] = []
-    for path in sorted(metadata_root.rglob("*.json")):
+    for path in sorted(metadata_paths):
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
             metadata = DatasetMetadata.from_dict(payload)

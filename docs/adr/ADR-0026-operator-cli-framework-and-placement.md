@@ -2,7 +2,7 @@
 
 ## Status
 
-ACCEPTED (Sprint 046)
+ACCEPTED (Sprint 046; storage-root example superseded by ADR-0045)
 
 Approved-by: Filip Folga (project maintainer), given directly in conversation
 with the orchestrating Claude Code session on 2026-08-28, in response to a
