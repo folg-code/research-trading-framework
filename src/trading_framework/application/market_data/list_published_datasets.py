@@ -43,9 +43,7 @@ def list_published_datasets(storage_root: Path) -> tuple[PublishedDatasetSummary
     market_root = market_data_root(storage_root)
     legacy_metadata_root = market_root / _METADATA_DIR_NAME
     metadata_paths = (
-        set(legacy_metadata_root.rglob("*.json"))
-        if legacy_metadata_root.is_dir()
-        else set()
+        set(legacy_metadata_root.rglob("*.json")) if legacy_metadata_root.is_dir() else set()
     )
     if market_root.is_dir():
         metadata_paths.update(market_root.rglob("*.metadata.json"))
