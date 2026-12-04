@@ -58,8 +58,10 @@ from trading_framework.market.datasets.versioning import (
     InMemoryDatasetVersionAllocator,
     MaterialChangeReason,
 )
+from trading_framework.market.models.instrument import AssetClass
 
 __all__ = [
+    "AssetClass",
     "DatasetId",
     "DatasetLifecycleState",
     "DatasetMetadata",

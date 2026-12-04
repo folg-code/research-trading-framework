@@ -57,13 +57,17 @@ from trading_framework.core.identifiers import Identifier
 from trading_framework.infrastructure.storage.metadata.discovery import latest_dataset_ref
 from trading_framework.infrastructure.storage.metadata.registry import FileDatasetRegistry
 from trading_framework.infrastructure.storage.parquet.repository import ParquetDatasetRepository
-from trading_framework.infrastructure.storage.paths import dataset_bars_path
+from trading_framework.infrastructure.storage.paths import (
+    dataset_bars_path,
+    dataset_import_manifest_path,
+)
 from trading_framework.infrastructure.validation.ohlcv_validator import OhlcvBarValidator
 from trading_framework.market.datasets import (
     DatasetId,
     DatasetLifecycleState,
     DatasetMetadata,
     DatasetRef,
+    DatasetStorageStage,
     ValidationStatus,
 )
 from trading_framework.market.models import MarketBar
@@ -89,7 +93,6 @@ if TYPE_CHECKING:
 #: v1 accepts only direct klines; ``trades`` is reserved (D-S045-09).
 SUPPORTED_IMPORT_MODES = ("ohlcv",)
 _RESERVED_IMPORT_MODES = ("trades",)
-_MANIFEST_FILENAME = "import_manifest.json"
 
 
 @dataclass(frozen=True, slots=True)
@@ -219,7 +222,9 @@ def _bar_range(
 
 
 def _manifest_path(storage_root: Path, dataset_ref: DatasetRef) -> Path:
-    return dataset_bars_path(storage_root, dataset_ref).parent / _MANIFEST_FILENAME
+    if dataset_ref.dataset_id.storage_stage is None:
+        return dataset_bars_path(storage_root, dataset_ref).parent / "import_manifest.json"
+    return dataset_import_manifest_path(storage_root, dataset_ref)
 
 
 def _build_manifest(
@@ -314,6 +319,7 @@ def import_binance_futures_ohlcv(
         # the traditional-exchange sense (market-data directory-layout
         # simplification ticket's own worked example).
         asset_class=AssetClass.CRYPTO,
+        storage_stage=DatasetStorageStage.RAW,
     )
 
     fetch_kwargs: dict[str, Any] = {}
@@ -356,7 +362,6 @@ def import_binance_futures_ohlcv(
 
     created_at = utc_clock.now()
     dataset_ref = dataset_registry.allocate_ref(dataset_id)
-
     if validation_result.is_valid:
         bar_repository.write_bars(dataset_ref, bars)
 

@@ -29,7 +29,7 @@
 # exit reasons are reachable, not just the timeout.
 
 version: 1
-storage_root: user_data/workspace
+storage_root: user_data
 
 research:
   kind: strategy

@@ -10,7 +10,7 @@
 # nothing (no websocket connection is opened).
 
 version: 1
-storage_root: user_data/workspace
+storage_root: user_data
 
 dry_run:
   symbol: BTCUSDT

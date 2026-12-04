@@ -30,7 +30,7 @@
 # (the only reason FixedBarsExitModel ever emits).
 
 version: 1
-storage_root: user_data/workspace
+storage_root: user_data
 
 research:
   kind: strategy

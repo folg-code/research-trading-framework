@@ -22,7 +22,7 @@
 # resolved strategy_model_id without running a simulation.
 
 version: 1
-storage_root: user_data/workspace
+storage_root: user_data
 
 research:
   kind: strategy

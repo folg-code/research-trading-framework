@@ -24,7 +24,7 @@
 # (S052-T003, maintainer-executed); this config's own YAML parses without it.
 
 version: 1
-storage_root: user_data/workspace
+storage_root: user_data
 
 research:
   kind: predictive

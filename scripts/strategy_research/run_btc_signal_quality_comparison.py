@@ -14,7 +14,7 @@ result is a complete outcome.
 Usage::
 
     uv run python scripts/strategy_research/run_btc_signal_quality_comparison.py \
-        --storage-root /absolute/path/to/user_data/workspace \
+        --storage-root /absolute/path/to/user_data \
         --artifact-fingerprint <fingerprint from promote_predictive_run.py> \
         --threshold 0.5
 """

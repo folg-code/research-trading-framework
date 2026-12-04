@@ -34,7 +34,7 @@
 # STRATEGY_AUTHORING.md for the full note.
 
 version: 1
-storage_root: user_data/workspace
+storage_root: user_data
 
 research:
   kind: strategy

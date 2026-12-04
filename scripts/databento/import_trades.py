@@ -9,8 +9,9 @@ from pathlib import Path
 
 from trading_framework.application.market_data import import_databento_trades_archive
 from trading_framework.core.identifiers import Identifier
-from trading_framework.market.datasets import DatasetId
+from trading_framework.market.datasets import DatasetId, DatasetStorageStage
 from trading_framework.market.importers import DatabentoTradesArchiveImportConfig, SymbolMapping
+from trading_framework.market.models.instrument import AssetClass
 from trading_framework.time.models.timeframe import Timeframe
 
 
@@ -78,6 +79,8 @@ def main(argv: list[str] | None = None) -> int:
             timeframe=Timeframe("tick"),
             provider="databento",
             source_id=args.source_id,
+            asset_class=AssetClass.FUTURES,
+            storage_stage=DatasetStorageStage.RAW,
         ),
         symbol_mapping=SymbolMapping(
             provider_symbol=args.provider_symbol,

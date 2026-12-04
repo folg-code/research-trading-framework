@@ -10,7 +10,7 @@ from pathlib import Path
 from trading_framework.application.market_data import derive_ohlcv_from_trades
 from trading_framework.core.exceptions import ValidationError
 from trading_framework.core.identifiers import Identifier
-from trading_framework.market.datasets import DatasetId, DatasetRef
+from trading_framework.market.datasets import DatasetId, DatasetRef, DatasetStorageStage
 from trading_framework.market.derivation import (
     DERIVED_OHLCV_PROVIDER,
     TRADES_TO_BARS_VERSION,
@@ -80,6 +80,12 @@ def main(argv: list[str] | None = None) -> int:
             timeframe=Timeframe("1m"),
             provider=DERIVED_OHLCV_PROVIDER,
             source_id=args.derived_source_id,
+            asset_class=source_dataset_ref.dataset_id.asset_class,
+            storage_stage=(
+                DatasetStorageStage.NORMALIZED
+                if source_dataset_ref.dataset_id.asset_class is not None
+                else None
+            ),
         ),
         schema_version=args.schema_version,
         normalization_version=args.normalization_version,

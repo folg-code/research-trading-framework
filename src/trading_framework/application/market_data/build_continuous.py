@@ -54,6 +54,7 @@ from trading_framework.market.datasets import (
     DatasetId,
     DatasetLifecycleState,
     DatasetRef,
+    DatasetStorageStage,
 )
 from trading_framework.market.derivation import (
     DERIVED_OHLCV_PROVIDER,
@@ -208,6 +209,8 @@ def _continuous_trades_dataset_id(product: str, policy_slug: str) -> DatasetId:
         timeframe=Timeframe("tick"),
         provider=CONTINUOUS_TRADES_PROVIDER,
         source_id=policy_slug,
+        asset_class=AssetClass.FUTURES,
+        storage_stage=DatasetStorageStage.NORMALIZED,
     )
 
 
@@ -221,6 +224,7 @@ def _continuous_ohlcv_dataset_id(product: str, policy_slug: str) -> DatasetId:
         # Continuous futures (e.g. NQ.c.0, ES.c.0) are genuinely futures
         # instruments (market-data directory-layout simplification ticket).
         asset_class=AssetClass.FUTURES,
+        storage_stage=DatasetStorageStage.NORMALIZED,
     )
 
 

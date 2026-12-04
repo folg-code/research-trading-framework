@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from trading_framework.core.exceptions import ValidationError
 from trading_framework.core.types import Price, Volume
 from trading_framework.infrastructure.importers.csv.ohlcv import CsvOhlcvImporter
 from trading_framework.infrastructure.storage.metadata.registry import FileDatasetRegistry
@@ -78,6 +79,9 @@ def import_external_dataset(
     clock: Clock | None = None,
 ) -> ImportExternalDatasetResult:
     """Inspect, normalize, validate and register a WORKING dataset version."""
+    if request.dataset_id.asset_class is not None and request.dataset_id.storage_stage is None:
+        msg = "asset-class-qualified imports require an explicit storage_stage"
+        raise ValidationError(msg)
     csv_importer = importer or CsvOhlcvImporter()
     bar_validator = validator or OhlcvBarValidator()
     bar_repository = repository or ParquetDatasetRepository(storage_root)
@@ -94,7 +98,6 @@ def import_external_dataset(
     created_at = utc_clock.now()
     start_at, end_at = _dataset_time_range(bars, fallback=created_at)
     dataset_ref = dataset_registry.allocate_ref(request.dataset_id)
-
     if validation_result.is_valid:
         bar_repository.write_bars(dataset_ref, bars)
 

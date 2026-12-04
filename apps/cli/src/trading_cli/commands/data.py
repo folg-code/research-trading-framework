@@ -62,7 +62,7 @@ from trading_framework.core.exceptions import ValidationError
 # and apps/cli/CLAUDE.md): config/identifier value objects for the archive
 # and Binance import workflows, not research/execution logic.
 from trading_framework.core.identifiers import Identifier
-from trading_framework.market.datasets import DatasetId
+from trading_framework.market.datasets import AssetClass, DatasetId, DatasetStorageStage
 from trading_framework.market.importers import DatabentoTradesArchiveImportConfig, SymbolMapping
 from trading_framework.time.models.timeframe import Timeframe
 
@@ -153,6 +153,8 @@ def _run_databento(arguments: dict[str, Any], storage_root: Path) -> dict[str, A
             timeframe=Timeframe("tick"),
             provider="databento",
             source_id=source_id,
+            asset_class=AssetClass.FUTURES,
+            storage_stage=DatasetStorageStage.RAW,
         ),
         symbol_mapping=SymbolMapping(
             provider_symbol=provider_symbol,

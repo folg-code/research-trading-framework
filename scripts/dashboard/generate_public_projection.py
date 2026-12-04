@@ -6,7 +6,7 @@ Signal Quality evidence bundle by default) and writes one projection without
 ever copying a workspace path.
 
     uv run python scripts/dashboard/generate_public_projection.py \
-        --storage-root user_data/workspace \
+        --storage-root user_data \
         --output artifacts/demo/public-projection.json
 """
 
